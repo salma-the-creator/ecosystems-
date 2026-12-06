@@ -1,4 +1,4 @@
-"""Django settings for the EcoScan web app.
+"""Django settings for the DumpSight AI web app.
 
 The detection logic itself lives in src/detector.py (Roboflow hosted API)
 and is reused unchanged.

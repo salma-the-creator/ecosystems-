@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Django entry point for the EcoScan web app.
+"""Django entry point for the DumpSight AI web app.
 
 Run:
     python manage.py migrate

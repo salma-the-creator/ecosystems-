@@ -1,4 +1,4 @@
-// EcoScan shared UI behaviour: theme toggle, mobile sidebar, toasts.
+// DumpSight AI shared UI behaviour: theme toggle, mobile sidebar, toasts.
 (function () {
   var root = document.documentElement;
 

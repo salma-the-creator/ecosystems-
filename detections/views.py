@@ -224,13 +224,13 @@ def map_view(request):
 def export_json(request, pk):
     analysis = get_object_or_404(Analysis, pk=pk)
     resp = JsonResponse(analysis.to_result_dict(), json_dumps_params={"indent": 2})
-    resp["Content-Disposition"] = f'attachment; filename="ecoscan_{analysis.pk}.json"'
+    resp["Content-Disposition"] = f'attachment; filename="dumpsight_{analysis.pk}.json"'
     return resp
 
 
 def export_csv(request):
     resp = HttpResponse(content_type="text/csv")
-    resp["Content-Disposition"] = 'attachment; filename="ecoscan_sites.csv"'
+    resp["Content-Disposition"] = 'attachment; filename="dumpsight_sites.csv"'
     w = csv.writer(resp)
     w.writerow(["id", "image", "date", "status", "detections", "max_confidence", "latitude", "longitude", "location", "notes"])
     for a in Analysis.objects.all():
