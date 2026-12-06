@@ -92,15 +92,11 @@ python -m pip install -r requirements.txt
 ### 5. Configure `.env`
 
 ``` cmd
-copy .env.example .env
+.............................
 ```
 
 Then edit `.env` and fill in the real values:
-
-``` dotenv
-ROBOFLOW_API_KEY=your_real_key_here
-ROBOFLOW_MODEL_ID=aerial-dumping-sites/3
-```
+.............................
 
 ### 6. Add a test image
 
