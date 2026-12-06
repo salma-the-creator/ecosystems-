@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load ecoscan %}
+{% block title %}{{ a.original_name }}{% endblock %}
+{% block page_title %}Visual inspection{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <div class="flex items-center gap-gutter-sm min-w-0">
+    <a href="{% url 'detections:history' %}" class="inline-flex items-center justify-center w-9 h-9 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container" aria-label="Back to history">
+      <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+    </a>
+    <div class="min-w-0">
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface truncate">{{ a.original_name }}</h2>
+      <p class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#{{ a.pk }} · {{ a.created_at|date:"M d, Y H:i" }} · threshold {{ a.threshold|pct:0 }} · {{ a.model_id }}</p>
+    </div>
+  </div>
+  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-lg {{ a.status|status_classes }}">
+    <span class="w-2 h-2 rounded-full {{ a.status|status_dot }}"></span>{{ a.get_status_display }}
+  </span>
+</div>
+
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
+  <div class="xl:col-span-8 flex flex-col gap-gutter-md p-gutter-lg rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Original vs. AI annotated</h3>
+      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm tabular-nums {% if a.detection_count %}bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container{% else %}bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container{% endif %}">
+        {{ a.detection_count }} detection{{ a.detection_count|pluralize }}
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Original frame</span>
+          {% if detections %}
+          <label class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer">
+            <input id="overlay-toggle" type="checkbox" class="rounded-sm text-forest-green focus:ring-fresh-green"> Show boxes
+          </label>
+          {% endif %}
+        </div>
+        <div class="relative rounded overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+          <a href="{{ a.image.url }}" target="_blank" rel="noopener"><img src="{{ a.image.url }}" alt="Original image" class="w-full h-auto block"></a>
+          <div id="overlay" class="hidden">
+          {% for d in detections %}{% with b=d.box_percent %}{% if b %}
+            <div class="absolute rounded-sm border-2 {% if d.confidence >= 0.85 %}border-warm-amber bg-warm-amber/20{% elif d.confidence >= 0.6 %}border-fresh-green bg-fresh-green/20{% else %}border-error bg-error/20{% endif %} pointer-events-none"
+                 style="left:{{ b.left|stringformat:'f' }}%;top:{{ b.top|stringformat:'f' }}%;width:{{ b.width|stringformat:'f' }}%;height:{{ b.height|stringformat:'f' }}%">
+              <span class="absolute -top-6 left-0 px-1.5 py-0.5 rounded-sm bg-light-warning text-light-on-warning font-mono text-mono-md tabular-nums whitespace-nowrap">#{{ forloop.counter }} {{ d.confidence|pct:0 }}</span>
+            </div>
+          {% endif %}{% endwith %}{% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">AI annotated detections</span>
+        <div class="rounded overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+          {% if a.annotated_image %}<a href="{{ a.annotated_image.url }}" target="_blank" rel="noopener"><img src="{{ a.annotated_image.url }}" alt="Annotated image" class="w-full h-auto block"></a>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        {% if a.annotated_image %}
+        <a href="{{ a.annotated_image.url }}" download class="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors">
+          <span class="material-symbols-outlined text-[18px]">download</span>Download image
+        </a>
+        {% endif %}
+        <a href="{% url 'detections:export_json' a.pk %}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors">
+          <span class="material-symbols-outlined text-[18px]">data_object</span>Export JSON
+        </a>
+        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors">
+          <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Print / PDF
+        </button>
+      </div>
+      <form method="post" action="{% url 'detections:delete' a.pk %}" onsubmit="return confirm('Delete this analysis and its images?');">
+        {% csrf_token %}
+        <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm text-error border border-error/40 font-label text-label-lg hover:bg-light-error-container dark:hover:bg-dark-error-container transition-colors">
+          <span class="material-symbols-outlined text-[18px]">delete</span>Delete
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <aside class="xl:col-span-4 flex flex-col gap-gutter-lg">
+    <div class="flex flex-col gap-gutter-md p-gutter-lg rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+      <header>
+        <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Detections</h3>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Above {{ a.threshold|pct:0 }} confidence</p>
+      </header>
+      {% for d in detections %}
+      <div class="p-gutter-md rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">#{{ forloop.counter }} {{ d.class_name }}</span>
+          <span class="font-mono text-mono-md bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container px-2 py-0.5 rounded-full tabular-nums">{{ d.confidence|pct }}</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden">
+          <div class="h-full rounded-full {{ d.confidence|conf_color }}" style="width: {{ d.confidence_pct|stringformat:'f' }}%"></div>
+        </div>
+        <p class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">box ({{ d.x1 }}, {{ d.y1 }}) → ({{ d.x2 }}, {{ d.y2 }}) px</p>
+      </div>
+      {% empty %}
+      <div class="flex flex-col items-center text-center gap-gutter-sm py-gutter-lg">
+        <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container"><span class="material-symbols-outlined">eco</span></span>
+        <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">No dumping site detected</p>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Nothing above the {{ a.threshold|pct:0 }} threshold. Try a lower threshold if you expected detections.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <form method="post" class="flex flex-col gap-gutter-md p-gutter-lg rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+      {% csrf_token %}
+      <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Site follow-up</h3>
+      {% if form.non_field_errors %}<p class="font-body text-body-md text-error">{{ form.non_field_errors.0 }}</p>{% endif %}
+      <label class="flex flex-col gap-1 font-label text-label-lg">Status
+        <select name="status" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-body text-body-md">
+          {% for value, label in form.fields.status.choices %}<option value="{{ value }}" {% if form.status.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="flex flex-col gap-1 font-label text-label-lg">Place name
+        <input name="location_name" maxlength="160" value="{{ form.location_name.value|default_if_none:'' }}" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-body text-body-md">
+      </label>
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <label class="flex flex-col gap-1 font-label text-label-lg">Latitude
+          <input name="latitude" type="number" step="any" value="{{ form.latitude.value|default_if_none:'' }}" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-mono text-mono-md">
+        </label>
+        <label class="flex flex-col gap-1 font-label text-label-lg">Longitude
+          <input name="longitude" type="number" step="any" value="{{ form.longitude.value|default_if_none:'' }}" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-mono text-mono-md">
+        </label>
+      </div>
+      {% if a.has_location %}<div id="mini-map" class="h-40 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant z-0"></div>{% endif %}
+      <label class="flex flex-col gap-1 font-label text-label-lg">Notes
+        <textarea name="notes" rows="3" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-body text-body-md">{{ form.notes.value|default_if_none:'' }}</textarea>
+      </label>
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg shadow-sm hover:opacity-90 transition-opacity">
+        <span class="material-symbols-outlined text-[18px]">save</span>Save changes
+      </button>
+    </form>
+  </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var t = document.getElementById('overlay-toggle');
+  if (t) t.addEventListener('change', function () { document.getElementById('overlay').classList.toggle('hidden', !t.checked); });
+  {% if a.has_location %}
+  var lat = {{ a.latitude|stringformat:'f' }}, lng = {{ a.longitude|stringformat:'f' }};
+  var m = L.map('mini-map', { zoomControl: false, attributionControl: false }).setView([lat, lng], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(m);
+  L.circleMarker([lat, lng], { radius: 8, color: '#1B4332', fillColor: '#F4A261', fillOpacity: 0.9, weight: 2 }).addTo(m);
+  {% endif %}
+})();
+</script>
+{% endblock %}

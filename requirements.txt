@@ -1,0 +1,5 @@
+inference-sdk
+opencv-python
+python-dotenv
+gradio
+django>=5.0,<6

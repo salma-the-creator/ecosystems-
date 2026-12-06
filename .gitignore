@@ -1,0 +1,13 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+venv-elte/
+
+# Django
+db.sqlite3
+media/
+staticfiles/

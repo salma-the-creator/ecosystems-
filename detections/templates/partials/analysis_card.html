@@ -1,0 +1,18 @@
+{% load ecoscan %}
+<a href="{{ a.get_absolute_url }}" class="group flex flex-col rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm hover:shadow-md hover:border-fresh-green transition-all duration-state-change overflow-hidden">
+  <div class="relative aspect-[4/3] bg-light-surface-container-low dark:bg-dark-surface-container overflow-hidden">
+    {% if a.annotated_image %}<img src="{{ a.annotated_image.url }}" alt="{{ a.original_name }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">{% endif %}
+    <span class="absolute top-2 right-2 inline-flex items-center px-2 py-0.5 rounded-full font-label text-label-sm tabular-nums {% if a.detection_count %}bg-light-warning text-light-on-warning{% else %}bg-light-primary-container text-light-on-primary-container{% endif %}">
+      {{ a.detection_count }} detection{{ a.detection_count|pluralize }}
+    </span>
+  </div>
+  <div class="p-gutter-md flex flex-col gap-1">
+    <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" title="{{ a.original_name }}">{{ a.location_name|default:a.original_name }}</p>
+    <div class="flex items-center justify-between gap-2">
+      <span class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">{{ a.created_at|date:"M d, Y" }}</span>
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-label-sm {{ a.status|status_classes }}">
+        <span class="w-1.5 h-1.5 rounded-full {{ a.status|status_dot }}"></span>{{ a.get_status_display }}
+      </span>
+    </div>
+  </div>
+</a>

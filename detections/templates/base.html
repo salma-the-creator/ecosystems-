@@ -1,0 +1,109 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EcoScan{% endblock %} — EcoScan</title>
+  <script>try { if (localStorage.getItem('ecoscan-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="{% static 'detections/tailwind-config.js' %}"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display:inline-block; width:1em; height:1em; line-height:1 !important; box-sizing:content-box; overflow:hidden; white-space:nowrap; direction:ltr; vertical-align:middle; }
+    [data-toast] { transition: opacity 250ms ease-out; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased min-h-screen flex">
+{% block body %}
+  <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-light-on-surface/40 hidden lg:hidden" aria-hidden="true"></div>
+
+  <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 min-h-screen bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-surface-enter">
+    <div class="flex flex-col gap-gutter-lg p-gutter-md">
+      <div class="flex items-center justify-between px-gutter-sm py-gutter-xs">
+        <a href="{% url 'detections:landing' %}" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">satellite_alt</span>
+          </span>
+          <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">EcoScan</span>
+        </a>
+        <button id="sidebar-close" type="button" aria-label="Close navigation" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <nav class="flex flex-col gap-1" aria-label="Sidebar navigation">
+        {% with active="bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container" idle="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container" %}
+        <a href="{% url 'detections:dashboard' %}" {% if nav == 'dashboard' %}aria-current="page"{% endif %} class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-sm font-label text-label-lg transition-colors duration-state-change {% if nav == 'dashboard' %}{{ active }}{% else %}{{ idle }}{% endif %}">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span><span>Dashboard</span>
+        </a>
+        <a href="{% url 'detections:analyze' %}" {% if nav == 'analyze' %}aria-current="page"{% endif %} class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-sm font-label text-label-lg transition-colors duration-state-change {% if nav == 'analyze' %}{{ active }}{% else %}{{ idle }}{% endif %}">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">document_scanner</span><span>Analyze</span>
+        </a>
+        <a href="{% url 'detections:map' %}" {% if nav == 'map' %}aria-current="page"{% endif %} class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-sm font-label text-label-lg transition-colors duration-state-change {% if nav == 'map' %}{{ active }}{% else %}{{ idle }}{% endif %}">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">map</span><span>Map</span>
+        </a>
+        <a href="{% url 'detections:history' %}" {% if nav == 'history' %}aria-current="page"{% endif %} class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-sm font-label text-label-lg transition-colors duration-state-change {% if nav == 'history' %}{{ active }}{% else %}{{ idle }}{% endif %}">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span><span>History</span>
+        </a>
+        <a href="{% url 'admin:index' %}" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-sm font-label text-label-lg transition-colors duration-state-change {{ idle }}">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span><span>Admin</span>
+        </a>
+        {% endwith %}
+      </nav>
+    </div>
+
+    <div class="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="p-3 rounded-sm bg-light-secondary-container dark:bg-dark-secondary-container">
+        <p class="font-label text-label-sm text-light-on-secondary-container dark:text-dark-on-secondary-container">Roboflow hosted model</p>
+        <p class="font-mono text-mono-md text-light-on-secondary-container dark:text-dark-on-secondary-container tabular-nums break-all">{{ engine_model_id }} • {% if engine_configured %}Ready{% else %}Not configured{% endif %}</p>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-30 h-16 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <button id="sidebar-open" type="button" aria-label="Open navigation" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+        </button>
+        <h1 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface truncate">{% block page_title %}{% endblock %}</h1>
+      </div>
+      <div class="flex items-center gap-gutter-md">
+        {% if engine_configured %}
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">
+          <span class="w-2 h-2 rounded-full bg-fresh-green" aria-hidden="true"></span>AI engine configured
+        </span>
+        {% else %}
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-sm">
+          <span class="w-2 h-2 rounded-full bg-error" aria-hidden="true"></span>API key missing
+        </span>
+        {% endif %}
+        <button id="theme-toggle" type="button" aria-label="Toggle theme" class="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-gutter-lg max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+      {% if messages %}
+      <div class="fixed bottom-gutter-lg right-gutter-lg z-50 flex flex-col gap-gutter-sm">
+        {% for message in messages %}
+        <div data-toast class="flex items-center gap-gutter-sm px-gutter-md py-3 rounded-sm shadow-md font-label text-label-lg {% if message.tags == 'error' %}bg-error text-on-error{% else %}bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary{% endif %}">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{% if message.tags == 'error' %}error{% else %}check_circle{% endif %}</span>
+          <span>{{ message }}</span>
+          <button type="button" data-toast-close aria-label="Dismiss" class="ml-2 opacity-80 hover:opacity-100"><span class="material-symbols-outlined text-[16px]">close</span></button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% endblock %}
+  <script src="{% static 'detections/app.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

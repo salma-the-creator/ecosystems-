@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load ecoscan %}
+{% block title %}Map{% endblock %}
+{% block page_title %}Site map{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+{% if missing_location %}
+<div class="flex items-center gap-gutter-sm p-gutter-md rounded bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
+  <span class="material-symbols-outlined text-[20px]">info</span>
+  <p class="font-body text-body-md">{{ missing_location }} analys{{ missing_location|pluralize:"is,es" }} without GPS coordinates {{ missing_location|pluralize:"is,are" }} not shown. Add coordinates from the analysis page.</p>
+</div>
+{% endif %}
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+  <div class="lg:col-span-8 rounded overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+    <div id="site-map" class="h-[560px] w-full z-0"></div>
+  </div>
+  <aside class="lg:col-span-4 flex flex-col gap-gutter-md p-gutter-lg rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm max-h-[560px]">
+    <form method="get" class="flex items-center gap-gutter-sm">
+      <select name="status" onchange="this.form.submit()" class="flex-1 rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-md">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </form>
+    <div class="flex flex-wrap gap-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-error"></span>High</span>
+      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-warm-amber"></span>Medium</span>
+      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-light-outline"></span>Low</span>
+      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-fresh-green"></span>No detection</span>
+    </div>
+    <ul class="flex flex-col gap-gutter-sm overflow-y-auto">
+      {% for a in sites %}
+      <li>
+        <button type="button" data-focus="{{ a.pk }}" class="w-full text-left p-gutter-md rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-fresh-green transition-colors flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-title text-title-md truncate">{{ a.location_name|default:a.original_name }}</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-label-sm {{ a.status|status_classes }}">{{ a.get_status_display }}</span>
+          </div>
+          <span class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">{{ a.latitude|coord:"lat" }}, {{ a.longitude|coord:"lng" }}</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ a.detection_count }} detection{{ a.detection_count|pluralize }} · {{ a.created_at|date:"M d, Y" }}</span>
+        </button>
+      </li>
+      {% empty %}
+      <li class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">No geolocated sites yet.</li>
+      {% endfor %}
+    </ul>
+  </aside>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var markers = {{ markers_json|safe }};
+  var colors = { high: '#BA1A1A', medium: '#F4A261', low: '#64748B', none: '#52B788' };
+  var map = L.map('site-map').setView([31.79, -7.09], 5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+  var byId = {}, bounds = [];
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  markers.forEach(function (m) {
+    var mk = L.circleMarker([m.lat, m.lng], {
+      radius: 8 + Math.min(m.count, 6) * 2, color: '#1B4332', weight: 2,
+      fillColor: colors[m.severity] || colors.low, fillOpacity: 0.85
+    }).addTo(map);
+    mk.bindPopup('<strong>' + esc(m.name) + '</strong><br>' + m.count + ' detection(s) · max ' + m.conf + '%<br>' +
+      esc(m.status) + ' · ' + esc(m.date) + '<br><a href="' + m.url + '">Open analysis →</a>');
+    byId[m.id] = mk; bounds.push([m.lat, m.lng]);
+  });
+  if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+  document.querySelectorAll('[data-focus]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var mk = byId[b.dataset.focus]; if (!mk) return;
+      map.setView(mk.getLatLng(), 15); mk.openPopup();
+    });
+  });
+})();
+</script>
+{% endblock %}

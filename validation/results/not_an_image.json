@@ -1,0 +1,7 @@
+{
+  "image": "validation/not_an_image.jpg",
+  "timestamp": "2026-11-21T12:58:54.415259+00:00",
+  "engine": "roboflow-hosted:aerial-dumping-sites/3",
+  "status": "api_error",
+  "error": "HTTPCallErrorError(description='400 Client Error: Bad Request for url: https://serverless.roboflow.com/aerial-dumping-sites/3?allow_reduced_mask_resolution=False&disable_active_learning=False', api_message='Could not load input image. Cause: Malformed base64 input image.',status_code=400)"
+}

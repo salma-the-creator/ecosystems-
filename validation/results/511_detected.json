@@ -1,0 +1,66 @@
+{
+  "image": "outputs/511_detected.jpg",
+  "timestamp": "2026-11-21T12:58:49.217659+00:00",
+  "engine": "roboflow-hosted:aerial-dumping-sites/3",
+  "raw_response": {
+    "inference_id": "7de133a4-b3f2-4eab-83aa-67e92e9bf01d",
+    "time": 0.06616758368909359,
+    "resolved_model": {
+      "model_id": "aerial-dumping-sites/3",
+      "model_package_id": "d9e17d96240d37f366490718373a0555",
+      "backend": "onnx",
+      "quantization": "fp32"
+    },
+    "image": {
+      "width": 4800,
+      "height": 2751
+    },
+    "predictions": [
+      {
+        "x": 2471.0,
+        "y": 745.0,
+        "width": 414.0,
+        "height": 646.0,
+        "confidence": 0.9999988079071045,
+        "class": "dumping-sites",
+        "class_id": 0,
+        "detection_id": "79267516-a727-4c68-ac3b-fa7b4fe194eb"
+      },
+      {
+        "x": 2867.5,
+        "y": 847.0,
+        "width": 477.0,
+        "height": 444.0,
+        "confidence": 0.9999985694885254,
+        "class": "dumping-sites",
+        "class_id": 0,
+        "detection_id": "e33af572-66d3-4988-a623-c3fa5e5ed6dc"
+      }
+    ]
+  },
+  "predictions": [
+    {
+      "x": 2471.0,
+      "y": 745.0,
+      "width": 414.0,
+      "height": 646.0,
+      "confidence": 0.9999988079071045,
+      "class": "dumping-sites",
+      "class_id": 0,
+      "detection_id": "79267516-a727-4c68-ac3b-fa7b4fe194eb"
+    },
+    {
+      "x": 2867.5,
+      "y": 847.0,
+      "width": 477.0,
+      "height": 444.0,
+      "confidence": 0.9999985694885254,
+      "class": "dumping-sites",
+      "class_id": 0,
+      "detection_id": "e33af572-66d3-4988-a623-c3fa5e5ed6dc"
+    }
+  ],
+  "annotated_output": "C:\\Users\\tamda\\OneDrive\\Desktop\\waste-detection\\outputs\\511_detected_detected.jpg",
+  "drawn_count": 2,
+  "status": "ok"
+}

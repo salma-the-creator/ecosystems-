@@ -1,0 +1,24 @@
+{
+  "image": "outputs/4d5ebd9a49e2ae6904020000_detected.webp",
+  "timestamp": "2026-11-21T12:58:53.129244+00:00",
+  "engine": "roboflow-hosted:aerial-dumping-sites/3",
+  "raw_response": {
+    "inference_id": "756972fc-efdc-4798-8eeb-a8e172dfd88b",
+    "time": 0.009784686379134655,
+    "resolved_model": {
+      "model_id": "aerial-dumping-sites/3",
+      "model_package_id": "d9e17d96240d37f366490718373a0555",
+      "backend": "onnx",
+      "quantization": "fp32"
+    },
+    "image": {
+      "width": 590,
+      "height": 443
+    },
+    "predictions": []
+  },
+  "predictions": [],
+  "annotated_output": "C:\\Users\\tamda\\OneDrive\\Desktop\\waste-detection\\outputs\\4d5ebd9a49e2ae6904020000_detected_detected.webp",
+  "drawn_count": 0,
+  "status": "ok"
+}

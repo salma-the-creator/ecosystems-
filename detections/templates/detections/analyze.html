@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% load ecoscan %}
+{% block title %}Analyze{% endblock %}
+{% block page_title %}Analyze imagery{% endblock %}
+{% block content %}
+<p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+  Upload aerial, drone, or satellite imagery for automated dumping-site detection. Images are sent to the hosted Roboflow model.
+</p>
+
+{% if error %}
+  {% if error.kind == "offline" %}
+  <div class="flex items-start gap-gutter-sm p-gutter-md rounded bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-error/30" role="alert">
+    <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">wifi_off</span>
+    <div><p class="font-title text-title-md">Inference API is unreachable</p><p class="font-body text-body-md break-words">{{ error.message }}</p></div>
+  </div>
+  {% elif error.kind == "config" %}
+  <div class="flex items-start gap-gutter-sm p-gutter-md rounded bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-error/30" role="alert">
+    <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">key_off</span>
+    <div><p class="font-title text-title-md">Model not configured</p><p class="font-body text-body-md">{{ error.message }}</p></div>
+  </div>
+  {% elif error.kind == "invalid" %}
+  <div class="flex items-start gap-gutter-sm p-gutter-md rounded bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container border border-warm-amber/40" role="alert">
+    <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+    <div><p class="font-title text-title-md">Unsupported or corrupted file: {{ error.file }}</p><p class="font-body text-body-md">Please upload a valid JPG, PNG, WEBP, BMP or TIFF aerial image.</p></div>
+  </div>
+  {% else %}
+  <div class="flex items-start gap-gutter-sm p-gutter-md rounded bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-error/30" role="alert">
+    <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">report</span>
+    <div><p class="font-title text-title-md">Detection failed for {{ error.file }}</p><p class="font-body text-body-md break-words">{{ error.message }}</p></div>
+  </div>
+  {% endif %}
+{% endif %}
+
+{% if form.errors %}
+<div class="flex items-start gap-gutter-sm p-gutter-md rounded bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container border border-warm-amber/40" role="alert">
+  <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+  <div class="font-body text-body-md">
+    {% for field, errs in form.errors.items %}{% for e in errs %}<p>{{ e }}</p>{% endfor %}{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<form id="analyze-form" method="post" enctype="multipart/form-data" class="p-gutter-lg rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-gutter-lg">
+  {% csrf_token %}
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+    <div class="lg:col-span-7">
+      <label id="drop-zone" for="file-upload" class="flex flex-col items-center justify-center gap-gutter-sm p-gutter-xl min-h-[220px] rounded border-2 border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 hover:border-fresh-green cursor-pointer transition-colors duration-state-change text-center">
+        <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">cloud_upload</span>
+        </span>
+        <div>
+          <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Drag &amp; drop aerial images here, or click to browse</p>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Supports batch upload • JPG, PNG, WEBP, TIFF up to 50 MB each</p>
+        </div>
+        <input id="file-upload" name="images" type="file" multiple accept="image/*,.tif,.tiff" class="sr-only">
+      </label>
+      <div id="queued-files" class="mt-gutter-sm flex flex-wrap items-center gap-gutter-sm"></div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-gutter-sm p-gutter-md rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="flex items-center justify-between">
+          <label for="confidence-slider" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Confidence threshold</label>
+          <span id="confidence-value" class="font-mono text-mono-md text-light-primary dark:text-dark-primary tabular-nums">{{ form.threshold.value|default:40 }}%</span>
+        </div>
+        <input id="confidence-slider" name="threshold" type="range" min="0" max="95" step="5" value="{{ form.threshold.value|default:40 }}" class="w-full accent-forest-green dark:accent-fresh-green cursor-pointer">
+        <div class="flex justify-between font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span>0% (Broad)</span><span>95% (Strict)</span></div>
+      </div>
+
+      <details class="group rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant" {% if form.latitude.value or form.location_name.value %}open{% endif %}>
+        <summary class="flex items-center justify-between cursor-pointer p-gutter-md font-label text-label-lg text-light-on-surface dark:text-dark-on-surface list-none">
+          <span class="inline-flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[18px]">location_on</span>Location (optional)</span>
+          <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
+        </summary>
+        <div class="px-gutter-md pb-gutter-md flex flex-col gap-gutter-sm">
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Leave empty to read GPS from the image EXIF data.</p>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <input name="latitude" type="number" step="any" placeholder="Latitude" value="{{ form.latitude.value|default_if_none:'' }}" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low font-mono text-mono-md">
+            <input name="longitude" type="number" step="any" placeholder="Longitude" value="{{ form.longitude.value|default_if_none:'' }}" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low font-mono text-mono-md">
+          </div>
+          <input name="location_name" type="text" maxlength="160" placeholder="Place name (e.g. Oued Bouregreg, Salé)" value="{{ form.location_name.value|default_if_none:'' }}" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low font-body text-body-md">
+          <button type="button" id="use-my-location" class="self-start inline-flex items-center gap-1.5 font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">
+            <span class="material-symbols-outlined text-[16px]">my_location</span>Use my current location
+          </button>
+          <textarea name="notes" rows="2" placeholder="Notes" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low font-body text-body-md">{{ form.notes.value|default_if_none:'' }}</textarea>
+        </div>
+      </details>
+
+      <button id="detect-btn" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg shadow-sm hover:opacity-90 disabled:opacity-60 disabled:cursor-wait transition-opacity duration-state-change">
+        <span id="detect-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
+        <span id="detect-label">Detect waste sites</span>
+      </button>
+    </div>
+  </div>
+</form>
+
+<section class="flex flex-col gap-gutter-md">
+  <div class="flex items-center justify-between">
+    <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Recent analyses</h2>
+    <a href="{% url 'detections:history' %}" class="font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline">View all</a>
+  </div>
+  {% if recent %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+    {% for a in recent %}{% include "partials/analysis_card.html" %}{% endfor %}
+  </div>
+  {% else %}
+  <div class="flex flex-col items-center justify-center text-center p-section rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm gap-gutter-md">
+    <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <span class="material-symbols-outlined text-[28px]" aria-hidden="true">folder_open</span>
+    </span>
+    <div class="max-w-md flex flex-col gap-1">
+      <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">No aerial imagery analyzed yet</h3>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Drop one or more images above and click Detect waste sites to see bounding boxes and confidence scores.</p>
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var input = document.getElementById('file-upload');
+  var zone = document.getElementById('drop-zone');
+  var list = document.getElementById('queued-files');
+  var slider = document.getElementById('confidence-slider');
+  var out = document.getElementById('confidence-value');
+  var form = document.getElementById('analyze-form');
+  var btn = document.getElementById('detect-btn');
+
+  slider.addEventListener('input', function () { out.textContent = slider.value + '%'; });
+
+  function renderFiles() {
+    list.innerHTML = '';
+    Array.prototype.forEach.call(input.files, function (f) {
+      var chip = document.createElement('span');
+      chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm';
+      chip.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">image</span>';
+      var name = document.createElement('span');
+      name.textContent = f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' MB';
+      chip.appendChild(name);
+      list.appendChild(chip);
+    });
+  }
+  input.addEventListener('change', renderFiles);
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('border-fresh-green'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('border-fresh-green'); });
+  });
+  zone.addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; renderFiles(); }
+  });
+
+  form.addEventListener('submit', function (e) {
+    if (!input.files.length) { e.preventDefault(); zone.classList.add('border-error'); return; }
+    btn.disabled = true;
+    document.getElementById('detect-icon').textContent = 'progress_activity';
+    document.getElementById('detect-icon').classList.add('animate-spin');
+    document.getElementById('detect-label').textContent = 'Analyzing ' + input.files.length + ' image(s)…';
+  });
+
+  var geo = document.getElementById('use-my-location');
+  geo.addEventListener('click', function () {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      form.latitude.value = pos.coords.latitude.toFixed(6);
+      form.longitude.value = pos.coords.longitude.toFixed(6);
+    });
+  });
+})();
+</script>
+{% endblock %}

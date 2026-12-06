@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load ecoscan %}
+{% block title %}History{% endblock %}
+{% block page_title %}Analysis history{% endblock %}
+{% block content %}
+<form method="get" class="flex flex-wrap items-center gap-gutter-sm p-gutter-md rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+  <div class="relative flex-1 min-w-[220px]">
+    <span class="material-symbols-outlined text-[18px] absolute left-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant">search</span>
+    <input name="q" value="{{ q }}" placeholder="Search by file, place or notes" class="w-full pl-9 rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-md">
+  </div>
+  <select name="status" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-md">
+    <option value="">All statuses</option>
+    {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="only" class="rounded-sm border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-md">
+    <option value="">All results</option>
+    <option value="sites" {% if only == 'sites' %}selected{% endif %}>With detections</option>
+    <option value="clean" {% if only == 'clean' %}selected{% endif %}>No detections</option>
+  </select>
+  <button class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
+    <span class="material-symbols-outlined text-[18px]">filter_list</span>Filter
+  </button>
+  <a href="{% url 'detections:export_csv' %}" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+    <span class="material-symbols-outlined text-[18px]">table_view</span>Export CSV
+  </a>
+</form>
+
+<p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}</p>
+
+{% if page.object_list %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-gutter-md">
+  {% for a in page.object_list %}{% include "partials/analysis_card.html" %}{% endfor %}
+</div>
+{% if page.paginator.num_pages > 1 %}
+<nav class="flex items-center justify-center gap-gutter-sm" aria-label="Pagination">
+  {% if page.has_previous %}<a class="px-3 py-1.5 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg" href="?q={{ q|urlencode }}&status={{ status }}&only={{ only }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+  <span class="font-mono text-mono-md tabular-nums">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="px-3 py-1.5 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg" href="?q={{ q|urlencode }}&status={{ status }}&only={{ only }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="flex flex-col items-center justify-center text-center p-section rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant gap-gutter-md">
+  <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container"><span class="material-symbols-outlined text-[28px]">history</span></span>
+  <p class="font-title text-title-lg">No analyses match</p>
+  <a href="{% url 'detections:analyze' %}" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Analyze an image</a>
+</div>
+{% endif %}
+{% endblock %}
